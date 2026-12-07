@@ -51,4 +51,4 @@ Para regenerar os arquivos, instale `piper-tts==1.9.0`, coloque o arquivo `.onnx
 python tools/make_learning_audio.py CAMINHO/pt_BR-cadu-medium.onnx
 ```
 
-O jogo utiliza os arquivos WAV incluídos para tocar a demonstração e repetir as palavras. O modelo e o Piper são usados apenas para gerar os arquivos.
+A narração apresenta BOLA, PATO e GATO em frases curtas, em ritmo mais lento. O botão **Ouvir de novo** toca o mesmo áudio da entrada de cada palavra ou da demonstração. O modelo e o Piper são usados apenas para gerar os arquivos WAV incluídos no jogo.
