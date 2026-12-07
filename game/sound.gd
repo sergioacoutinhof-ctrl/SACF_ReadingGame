@@ -5,6 +5,7 @@ const WINDOWS_VOICE = preload("res://windows_voice.gd")
 var muted := false
 var music: AudioStreamPlayer
 var effects: AudioStreamPlayer
+var prompt: AudioStreamPlayer
 var narrator: Node
 var collect := preload("res://assets/audio/collect.wav")
 var complete := preload("res://assets/audio/complete.wav")
@@ -24,6 +25,8 @@ func _ready() -> void:
 	effects = AudioStreamPlayer.new()
 	effects.volume_db = -4.0
 	add_child(effects)
+	prompt = AudioStreamPlayer.new()
+	add_child(prompt)
 	narrator = WINDOWS_VOICE.new()
 	add_child(narrator)
 
@@ -37,16 +40,27 @@ func start_music() -> void:
 		music.play()
 
 
-func toggle_mute() -> void:
+func toggle_mute(resume_music: bool = true) -> void:
 	muted = not muted
 	if muted:
-		music.stop()
-		effects.stop()
-		narrator.cancel()
-		if OS.get_name() != "Windows" and DisplayServer.get_name() != "headless":
-			DisplayServer.tts_stop()
-	else:
+		stop_playback()
+	elif resume_music:
 		start_music()
+
+
+func stop_playback() -> void:
+	music.stop()
+	effects.stop()
+	prompt.stop()
+	narrator.cancel()
+	if OS.get_name() != "Windows" and DisplayServer.get_name() != "headless":
+		DisplayServer.tts_stop()
+
+
+func play_prompt(clip: AudioStream) -> void:
+	if not muted:
+		prompt.stream = clip
+		prompt.play()
 
 
 func play_collect() -> void:
@@ -96,3 +110,4 @@ func _on_music_finished() -> void:
 func _exit_tree() -> void:
 	music.stop()
 	effects.stop()
+	prompt.stop()

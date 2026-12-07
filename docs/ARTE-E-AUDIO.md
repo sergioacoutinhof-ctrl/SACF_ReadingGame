@@ -40,3 +40,15 @@ A voz automática do protótipo ainda lê o nome da letra. O som fonêmico valid
 ## Animações e áudio do bônus (v0.3)
 
 A corrida usa uma malha simples sobre o mesmo atlas: passos alternados, inclinação e salto. O ursinho tem passadas saltitantes e poeirinha; a princesa tem movimento mais leve de saia e brilho; o cavaleiro tem passos curtos e firmes com rastros de velocidade. O rosto e os traços do pacote local são preservados. Durante os 15 segundos, uma trilha original mais animada substitui a música suave; ao voltar às letras, a trilha habitual retorna.
+
+## Narração do modo Aprender
+
+Os quatro arquivos em `game/assets/audio/learning/` foram gerados em português brasileiro com a voz [Cadu do Piper](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/cadu/medium/MODEL_CARD), na versão treinada a partir de `rdh`. O [projeto Piper](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) lista os dados dessa cadeia como CC0. O SHA-256 do arquivo ONNX usado foi `d5a662e3f606d5a49dd29ba9ce90c304ae45dd9543f8b0c773bcb0de282499de`.
+
+Para regenerar os arquivos, instale `piper-tts==1.9.0`, coloque o arquivo `.onnx` e seu `.onnx.json` na mesma pasta e execute:
+
+```text
+python tools/make_learning_audio.py CAMINHO/pt_BR-cadu-medium.onnx
+```
+
+O jogo utiliza os arquivos WAV incluídos para tocar a demonstração e repetir as palavras. O modelo e o Piper são usados apenas para gerar os arquivos.

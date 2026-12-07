@@ -6,6 +6,7 @@ Jogo de alfabetização 2D para tablets Android. A criança escolhe uma princesa
 
 ## Versão atual
 
+- Modo **Aprender**, sem cronômetro. A demonstração com **SOL** mostra como preencher o último espaço. A fase passa por **BOLA** com o modelo inteiro, **PATO** com a primeira letra preenchida e **GATO** com todos os espaços vazios. O botão **Ouvir de novo** repete a instrução ou a palavra em português brasileiro.
 - Pista em perspectiva, com movimento de cima para baixo.
 - Toda a metade esquerda ou direita responde ao toque, incluindo o cabeçalho e as margens; a linha central tem uma pequena faixa neutra para evitar erros ambíguos.
 - Letras grandes, palavra completa como pista e marcação das letras já coletadas.
@@ -29,7 +30,7 @@ Gravações de fonemas, progressão adaptativa, volumes separados, redução de 
 
 Escolha [Aventura das Letras](https://sacf.io/games/aventuradasletras/) no [catálogo de jogos da SACF](https://sacf.io/games) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Em celulares e tablets, gire o aparelho para jogar em paisagem.
 
-O PIN, as palavras e as fotos são guardados no navegador. A narração usa uma voz em português disponível no aparelho. O menu dos responsáveis pausa e encerra a partida dentro da página. A fixação da tela é um recurso do aplicativo Android.
+Na seleção de personagens, escolha **Aprender** ou **Corrida** e toque em um personagem. No modo Aprender, o áudio faz parte do jogo. Na Corrida, a narração usa uma voz em português disponível no aparelho. O PIN, as palavras e as fotos são guardados no navegador. O menu dos responsáveis pausa e encerra a partida dentro da página. A fixação da tela é um recurso do aplicativo Android.
 
 ### Gerar a versão web
 
@@ -83,6 +84,7 @@ Teste de lógica e acessibilidade no Godot:
 godot --headless --path game --script res://tests/smoke.gd
 godot --headless --path game --script res://tests/bonus.gd
 godot --headless --path game --script res://tests/family_and_parent.gd
+godot --headless --path game --script res://tests/learning.gd
 ```
 
 Capturas reais de seleção, letras, coleta, conclusão, bônus dos três personagens e retorno às letras, com janela gráfica. Use um destino fora de game/ para evitar importar as capturas como recursos:

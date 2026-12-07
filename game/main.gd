@@ -10,6 +10,8 @@ const WORD_DONE := 2
 const SESSION_DONE := 3
 const BONUS := 4
 const BONUS_RESULT := 5
+const LEARN := 6
+const LEARNING_SCENE = preload("res://learning.tscn")
 const FAMILY_CONTENT = preload("res://family_content.gd")
 const PARENT_PANEL = preload("res://parent_panel.gd")
 const ANDROID_GUARD = preload("res://android_guard.gd")
@@ -27,6 +29,7 @@ const TITLE_FONT = preload("res://assets/fonts/Fredoka.ttf")
 const SOUNDS = preload("res://sound.gd")
 
 var mode := SELECT
+var selected_activity := PLAY
 var character_index := 0
 var words: Array = []
 var word_index := 0
@@ -56,6 +59,7 @@ var character_roles: Array[String] = []
 var particles: Array[Dictionary] = []
 var panels: Dictionary = {}
 var sound: Node
+var learning: Control
 var bonus := BONUS_RUN.new()
 var bonus_total_stars := 0
 var content := FAMILY_CONTENT.new()
@@ -88,6 +92,14 @@ func _ready() -> void:
 	sound = SOUNDS.new()
 	add_child(sound)
 	sound.prepare_voice(words)
+	learning = LEARNING_SCENE.instantiate()
+	add_child(learning)
+	learning.prompt_requested.connect(sound.play_prompt)
+	learning.letter_collected.connect(sound.play_collect)
+	learning.word_completed.connect(sound.play_word_complete)
+	learning.returned_to_characters.connect(_return_from_learning)
+	resized.connect(_layout_learning)
+	_layout_learning()
 	android_guard = ANDROID_GUARD.new()
 	add_child(android_guard)
 	parents = PARENT_PANEL.new()
@@ -182,6 +194,10 @@ func _process(delta: float) -> void:
 	_process_parent_hold(delta)
 	if parents != null and parents.is_open:
 		return
+	if mode == LEARN:
+		if parent_pointer != NO_POINTER:
+			queue_redraw()
+		return
 	elapsed += delta
 	scroll_offset = fmod(scroll_offset + delta * 0.25, 1.0)
 	var goal_x := WIDTH / 2.0 if runner_lane < 0 else _lane_x(runner_lane, 650.0)
@@ -223,12 +239,16 @@ func _input(event: InputEvent) -> void:
 			_request_parent()
 			return
 		if event.keycode == KEY_M:
-			sound.toggle_mute()
+			sound.toggle_mute(mode != LEARN)
 			return
 		if mode == BONUS and event.keycode == KEY_SPACE:
 			bonus.request_jump()
 			return
 	if _handle_parent_pointer(event):
+		if mode == LEARN:
+			get_viewport().set_input_as_handled()
+		return
+	if mode == LEARN:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		_handle_press(event.position)
@@ -244,6 +264,8 @@ func _clear_parent_hold() -> void:
 	parent_pointer = NO_POINTER
 	parent_hold_age = 0.0
 	parent_hold_cancelled = false
+	if mode == LEARN:
+		queue_redraw()
 
 
 func _handle_parent_pointer(event: InputEvent) -> bool:
@@ -314,6 +336,11 @@ func _handle_press(screen_position: Vector2) -> void:
 		if Rect2(1040, 14, 216, 52).has_point(point):
 			_request_parent()
 			return
+		for activity: int in [LEARN, PLAY]:
+			if _activity_rect(activity).has_point(point):
+				selected_activity = activity
+				queue_redraw()
+				return
 		for index in 3:
 			if _character_rect(index).has_point(point):
 				character_index = index
@@ -333,11 +360,9 @@ func _request_parent(reason: String = "menu") -> void:
 	_clear_parent_hold()
 	if parents == null or parents.is_open:
 		return
-	sound.music.stop()
-	sound.effects.stop()
-	sound.narrator.cancel()
-	if OS.get_name() != "Windows" and DisplayServer.get_name() != "headless":
-		DisplayServer.tts_stop()
+	sound.stop_playback()
+	if mode == LEARN:
+		learning.hide()
 	parents.request_access(reason)
 
 
@@ -346,7 +371,10 @@ func _resume_after_parent() -> void:
 		pending_start = false
 		_start_session()
 		return
-	if mode != SELECT:
+	if mode == LEARN:
+		learning.show()
+		queue_redraw()
+	elif mode != SELECT:
 		sound.start_music()
 
 
@@ -355,6 +383,7 @@ func _content_changed() -> void:
 	word_index = 0
 	letter_index = 0
 	mode = SELECT
+	learning.hide()
 	sound.set_bonus(false)
 	sound.prepare_voice(words)
 	queue_redraw()
@@ -405,6 +434,12 @@ func _start_session() -> void:
 		pending_start = true
 		parents.request_start()
 		return
+	if selected_activity == LEARN:
+		sound.stop_playback()
+		mode = LEARN
+		learning.begin(sprites[character_index])
+		queue_redraw()
+		return
 	if mode == SELECT or mode == SESSION_DONE:
 		words = content.session_words()
 		sound.prepare_voice(words)
@@ -427,6 +462,21 @@ func _start_session() -> void:
 	sound.set_bonus(false)
 	sound.start_music()
 	_speak(_current_word())
+
+
+func _return_from_learning() -> void:
+	sound.stop_playback()
+	learning.hide()
+	mode = SELECT
+	queue_redraw()
+
+
+func _layout_learning() -> void:
+	var screen_size := get_viewport_rect().size
+	var factor := minf(screen_size.x / WIDTH, screen_size.y / HEIGHT)
+	learning.position = (screen_size - Vector2(WIDTH, HEIGHT) * factor) / 2.0
+	learning.scale = Vector2.ONE * factor
+	queue_redraw()
 
 
 func _current_word() -> String:
@@ -623,7 +673,12 @@ func _draw_select() -> void:
 	_text("Responsáveis", Vector2(1148, 48), 22, TEAL, true, true)
 	draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.91, 0.98, 0.95, 0.2))
 	_text("Aventura das Letras", Vector2(640, 98), 62, INK, true, true)
-	_text("Escolha quem vai brincar com você", Vector2(640, 146), 25, INK, true)
+	for activity: int in [LEARN, PLAY]:
+		var target := _activity_rect(activity)
+		var active := activity == selected_activity
+		_panel(target, Color("d7eee3") if active else Color("fffdf3"), TEAL, 17, 3 if active else 1)
+		var caption := "Aprender" if activity == LEARN else "Corrida"
+		_text(caption, target.get_center() + Vector2(0, 8), 28, INK, true, true)
 	var colors_by_role := {"princess": Color("f5e8fb"), "bear": Color("e2f7ec"), "knight": Color("e4f1ff")}
 	for index in 3:
 		var tile := _character_rect(index)
@@ -633,9 +688,12 @@ func _draw_select() -> void:
 		var bob := sin(elapsed * 2.4 + index * 0.8) * 5.0
 		_character(index, Vector2(tile.get_center().x, 486.0 + bob), 268.0)
 		_text(character_names[index], Vector2(tile.get_center().x, 543), 35, INK, true, true)
-		_text("TOQUE PARA BRINCAR", Vector2(tile.get_center().x, 581), 16, TEAL, true)
 	_panel(Rect2(340, 645, 600, 45), Color(1, 1, 1, 0.88), Color.TRANSPARENT, 22)
-	_text("Uma aventura, uma letrinha de cada vez", Vector2(640, 675), 22, INK, true, true)
+	_text("Escolha quem vai brincar com você", Vector2(640, 675), 22, INK, true, true)
+
+
+func _activity_rect(activity: int) -> Rect2:
+	return Rect2(355 if activity == LEARN else 651, 123, 274, 56)
 
 
 func _character_rect(index: int) -> Rect2:
