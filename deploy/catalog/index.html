@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Escolha um jogo para abrir no navegador.">
+  <title>Jogos | SACF</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #193a33;
+      background: #f2f6ef;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+
+    .page {
+      min-height: 100vh;
+      padding: 0 clamp(1rem, 5vw, 3rem) 3rem;
+      background: radial-gradient(ellipse at 90% 0%, #f9efd1, transparent 55%), #f2f6ef;
+    }
+
+    .container { max-width: 66rem; margin-inline: auto; }
+    header { padding: 1.2rem 0; border-bottom: 1px solid #c7d8cc; }
+
+    .brand {
+      color: #225a4c;
+      font-weight: 780;
+      letter-spacing: 0.13em;
+      text-decoration: none;
+    }
+
+    h1 {
+      margin: clamp(1.7rem, 5vw, 3.6rem) 0 0.35rem;
+      font-size: clamp(2.75rem, 7vw, 5rem);
+      line-height: 1;
+      letter-spacing: -0.06em;
+    }
+
+    p { color: #3d574f; line-height: 1.55; }
+    .intro { margin: 0 0 clamp(1.35rem, 4vw, 2.25rem); font-size: 1.1rem; }
+    .games { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+
+    .game {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid #c7d8cc;
+      border-radius: 1.3rem;
+      color: inherit;
+      background: #fffdf6;
+      box-shadow: 0 12px 30px #18413214;
+      text-decoration: none;
+    }
+
+    .game img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #d7e9d0;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.75vw, 2.65rem);
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+    }
+
+    .details p { margin: 0.75rem 0 1.35rem; }
+
+    .play {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      min-height: 2.75rem;
+      padding: 0.65rem 1.05rem;
+      border-radius: 0.65rem;
+      color: #fff;
+      background: #225e4e;
+      font-weight: 700;
+    }
+
+    .game:hover .play { background: #17473b; }
+    a:focus-visible { outline: 3px solid #276c5a; outline-offset: 4px; }
+
+    @media (max-width: 44rem) {
+      .game { grid-template-columns: 1fr; }
+      .game img { height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="container">
+      <header><a class="brand" href="/" aria-label="SACF, página inicial">SACF</a></header>
+      <main>
+        <h1>Jogos</h1>
+        <p class="intro">Escolha um jogo para brincar no navegador.</p>
+        <ul class="games" role="list">
+          <li>
+            <a class="game" href="/games/aventuradasletras/" aria-labelledby="aventura-title aventura-play">
+              <img src="/games/catalogo/aventura-das-letras.png" alt="" width="1280" height="720">
+              <div class="details">
+                <h2 id="aventura-title">Aventura das Letras</h2>
+                <p>Escolha um personagem e junte as letras para completar palavras.</p>
+                <span class="play" id="aventura-play">Jogar <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

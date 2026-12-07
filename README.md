@@ -27,7 +27,7 @@ Gravações de fonemas, progressão adaptativa, volumes separados, redução de 
 
 ## Jogar no navegador
 
-Abra [Aventura das Letras](https://sacf.io/games/aventuradasletras/) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Em celulares e tablets, gire o aparelho para jogar em paisagem.
+Escolha [Aventura das Letras](https://sacf.io/games/aventuradasletras/) no [catálogo de jogos da SACF](https://sacf.io/games) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Em celulares e tablets, gire o aparelho para jogar em paisagem.
 
 O PIN, as palavras e as fotos são guardados no navegador. A narração usa uma voz em português disponível no aparelho. O menu dos responsáveis pausa e encerra a partida dentro da página. A fixação da tela é um recurso do aplicativo Android.
 
@@ -42,7 +42,15 @@ godot --headless --path game --export-release Web ../dist/index.html
 
 Sirva `dist/` por HTTP ou HTTPS com o tipo `application/wasm` para os arquivos `.wasm`. O preset Web usa apenas o conteúdo genérico e dispensa os cabeçalhos de isolamento exigidos pela exportação com múltiplas threads.
 
-O Compose em `deploy/` atende à rota `/games/aventuradasletras/` no Traefik de `sacf.io` e redireciona `/games/` para o jogo. Na VPS, publique os arquivos de `dist/` em `site/releases/<commit>/games/aventuradasletras/`, faça `site/current` apontar para `releases/<commit>` e execute `docker compose up -d` a partir da pasta de deploy. Para comprimir o WebAssembly, gere `index.wasm.gz` com `gzip -nk index.wasm` na pasta da versão.
+O Compose em `deploy/` atende ao catálogo em `/games` e ao jogo em `/games/aventuradasletras/`. Monte a versão em `site/releases/<commit>/games/`:
+
+| Origem | Destino na versão |
+| --- | --- |
+| `deploy/catalog/index.html` | `index.html` |
+| `docs/images/vertical-runner.png` | `catalogo/aventura-das-letras.png` |
+| Conteúdo de `dist/` | `aventuradasletras/` |
+
+Para comprimir o WebAssembly, execute `gzip -nk index.wasm` na pasta do jogo. Faça `site/current` apontar para `releases/<commit>` e execute `docker compose up -d` a partir da pasta de deploy.
 
 ## Abrir no computador
 

@@ -10,7 +10,7 @@ services:
     labels:
       traefik.enable: 'true'
       traefik.docker.network: sacf-net
-      traefik.http.routers.sacf-readinggame.rule: 'Host(`sacf.io`) && (Path(`/games`) || Path(`/games/`) || Path(`/games/index.html`) || Path(`/games/aventuradasletras`) || PathPrefix(`/games/aventuradasletras/`))'
+      traefik.http.routers.sacf-readinggame.rule: 'Host(`sacf.io`) && (Path(`/games`) || Path(`/games/`) || Path(`/games/index.html`) || PathPrefix(`/games/catalogo/`) || Path(`/games/aventuradasletras`) || PathPrefix(`/games/aventuradasletras/`))'
       traefik.http.routers.sacf-readinggame.entrypoints: websecure
       traefik.http.routers.sacf-readinggame.priority: '100'
       traefik.http.routers.sacf-readinggame.tls: 'true'
