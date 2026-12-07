@@ -15,9 +15,11 @@ offset_right = 1185.0
 offset_bottom = 618.0
 
 [node name="Body" type="VBoxContainer" parent="Card"]
+unique_name_in_owner = true
 theme_override_constants/separation = 20
 
-[node name="Header" type="HBoxContainer" parent="Card/Body"]
+[node name="Header" type="BoxContainer" parent="Card/Body"]
+unique_name_in_owner = true
 theme_override_constants/separation = 20
 
 [node name="Heading" type="VBoxContainer" parent="Card/Body/Header"]
@@ -39,7 +41,8 @@ custom_minimum_size = Vector2(235, 62)
 size_flags_vertical = 4
 text = "Ouvir de novo"
 
-[node name="Exercise" type="HBoxContainer" parent="Card/Body"]
+[node name="Exercise" type="BoxContainer" parent="Card/Body"]
+unique_name_in_owner = true
 size_flags_vertical = 3
 theme_override_constants/separation = 35
 
@@ -68,6 +71,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Activity" type="VBoxContainer" parent="Card/Body/Exercise"]
+unique_name_in_owner = true
 size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 15
@@ -92,7 +96,8 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 theme_override_constants/separation = 12
 
-[node name="Footer" type="HBoxContainer" parent="Card/Body"]
+[node name="Footer" type="BoxContainer" parent="Card/Body"]
+unique_name_in_owner = true
 theme_override_constants/separation = 12
 
 [node name="Feedback" type="Label" parent="Card/Body/Footer"]

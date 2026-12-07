@@ -28,7 +28,7 @@ Gravações de fonemas, progressão adaptativa, volumes separados, redução de 
 
 ## Jogar no navegador
 
-Escolha [Aventura das Letras](https://sacf.io/games/aventuradasletras/) no [catálogo de jogos da SACF](https://sacf.io/games) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Em celulares e tablets, gire o aparelho para jogar em paisagem.
+Escolha [Aventura das Letras](https://sacf.io/games/aventuradasletras/) no [catálogo de jogos da SACF](https://sacf.io/games) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Use o celular em pé no modo **Aprender**, com letras e botões maiores. Para a **Corrida**, a posição deitada oferece mais área para as pistas.
 
 Na seleção de personagens, escolha **Aprender** ou **Corrida** e toque em um personagem. No modo Aprender, o áudio faz parte do jogo. Na Corrida, a narração usa uma voz em português disponível no aparelho. O PIN, as palavras e as fotos são guardados no navegador. O menu dos responsáveis pausa e encerra a partida dentro da página. A fixação da tela é um recurso do aplicativo Android.
 

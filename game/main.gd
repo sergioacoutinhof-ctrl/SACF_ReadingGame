@@ -4,6 +4,7 @@ const PARENT_HOLD_TIME := 1.2
 const NO_POINTER := -99
 const WIDTH := 1280.0
 const HEIGHT := 720.0
+const PORTRAIT_SIZE := Vector2i(480, 840)
 const SELECT := 0
 const PLAY := 1
 const WORD_DONE := 2
@@ -23,6 +24,7 @@ const INK := Color("254956")
 const TEAL := Color("188e92")
 const PURPLE := Color("8662b6")
 const GOLD := Color("ffcf59")
+const CHARACTER_COLORS := {"princess": Color("f5e8fb"), "bear": Color("e2f7ec"), "knight": Color("e4f1ff")}
 const BACKGROUND = preload("res://assets/art/meadow.png")
 const FRIENDS = preload("res://assets/art/friends.png")
 const TITLE_FONT = preload("res://assets/fonts/Fredoka.ttf")
@@ -30,6 +32,9 @@ const SOUNDS = preload("res://sound.gd")
 
 var mode := SELECT
 var selected_activity := PLAY
+var portrait_layout := false
+var landscape_scale_size: Vector2i
+var landscape_scale_aspect: Window.ContentScaleAspect
 var character_index := 0
 var words: Array = []
 var word_index := 0
@@ -98,8 +103,13 @@ func _ready() -> void:
 	learning.letter_collected.connect(sound.play_collect)
 	learning.word_completed.connect(sound.play_word_complete)
 	learning.returned_to_characters.connect(_return_from_learning)
+	var window := get_window()
+	landscape_scale_size = window.content_scale_size
+	landscape_scale_aspect = window.content_scale_aspect
+	# Apply the new content scale after the window finishes its own resize.
+	window.size_changed.connect(_refresh_layout, CONNECT_DEFERRED)
 	resized.connect(_layout_learning)
-	_layout_learning()
+	_refresh_layout()
 	android_guard = ANDROID_GUARD.new()
 	add_child(android_guard)
 	parents = PARENT_PANEL.new()
@@ -257,6 +267,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _parent_target() -> Rect2:
+	if portrait_layout:
+		return Rect2(220, 758, 244, 66)
 	return Rect2(1008, 640, 260, 72)
 
 
@@ -333,7 +345,7 @@ func _handle_press(screen_position: Vector2) -> void:
 		return
 	var point := _to_design(screen_position)
 	if mode == SELECT:
-		if Rect2(1040, 14, 216, 52).has_point(point):
+		if _responsible_rect().has_point(point):
 			_request_parent()
 			return
 		for activity: int in [LEARN, PLAY]:
@@ -349,6 +361,7 @@ func _handle_press(screen_position: Vector2) -> void:
 	elif mode == SESSION_DONE:
 		if Rect2(390, 510, 500, 112).has_point(point):
 			mode = SELECT
+			_refresh_layout()
 
 
 func _notification(what: int) -> void:
@@ -386,7 +399,7 @@ func _content_changed() -> void:
 	learning.hide()
 	sound.set_bonus(false)
 	sound.prepare_voice(words)
-	queue_redraw()
+	_refresh_layout()
 
 
 func _release_pinning(timeout: float = 3.0) -> bool:
@@ -437,8 +450,8 @@ func _start_session() -> void:
 	if selected_activity == LEARN:
 		sound.stop_playback()
 		mode = LEARN
+		_refresh_layout()
 		learning.begin(sprites[character_index])
-		queue_redraw()
 		return
 	if mode == SELECT or mode == SESSION_DONE:
 		words = content.session_words()
@@ -458,6 +471,7 @@ func _start_session() -> void:
 	runner_x = WIDTH / 2.0
 	particles.clear()
 	mode = PLAY
+	_refresh_layout()
 	_make_pair()
 	sound.set_bonus(false)
 	sound.start_music()
@@ -468,14 +482,31 @@ func _return_from_learning() -> void:
 	sound.stop_playback()
 	learning.hide()
 	mode = SELECT
-	queue_redraw()
+	_refresh_layout()
+
+
+func _refresh_layout() -> void:
+	var window := get_window()
+	var portrait := window.size.y > window.size.x and mode in [SELECT, LEARN]
+	if portrait != portrait_layout:
+		portrait_layout = portrait
+		window.content_scale_size = PORTRAIT_SIZE if portrait else landscape_scale_size
+		window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if portrait else landscape_scale_aspect
+		learning.set_portrait(portrait)
+	_layout_learning()
+
+
+func _design_transform() -> Transform2D:
+	var screen_size := get_viewport_rect().size
+	var design := Vector2(PORTRAIT_SIZE) if portrait_layout else Vector2(WIDTH, HEIGHT)
+	var factor := minf(screen_size.x / design.x, screen_size.y / design.y)
+	return Transform2D(0.0, Vector2.ONE * factor, 0.0, (screen_size - design * factor) / 2.0)
 
 
 func _layout_learning() -> void:
-	var screen_size := get_viewport_rect().size
-	var factor := minf(screen_size.x / WIDTH, screen_size.y / HEIGHT)
-	learning.position = (screen_size - Vector2(WIDTH, HEIGHT) * factor) / 2.0
-	learning.scale = Vector2.ONE * factor
+	var transform := _design_transform()
+	learning.position = transform.origin
+	learning.scale = transform.get_scale()
 	queue_redraw()
 
 
@@ -615,24 +646,28 @@ func _speak(value: String, interrupt: bool = true) -> void:
 
 
 func _to_design(screen_position: Vector2) -> Vector2:
-	var screen_size := get_viewport_rect().size
-	var factor: float = minf(screen_size.x / WIDTH, screen_size.y / HEIGHT)
-	return (screen_position - (screen_size - Vector2(WIDTH, HEIGHT) * factor) / 2.0) / factor
+	return _design_transform().affine_inverse() * screen_position
 
 
 func _draw() -> void:
 	var screen_size := get_viewport_rect().size
-	var factor: float = minf(screen_size.x / WIDTH, screen_size.y / HEIGHT)
-	var origin := (screen_size - Vector2(WIDTH, HEIGHT) * factor) / 2.0
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color("b9e4cf"))
+	if portrait_layout:
+		var image_size := BACKGROUND.get_size()
+		var crop := screen_size * minf(image_size.x / screen_size.x, image_size.y / screen_size.y)
+		draw_texture_rect_region(BACKGROUND, Rect2(Vector2.ZERO, screen_size), Rect2((image_size - crop) / 2.0, crop))
 	if mode == PLAY:
 		draw_rect(Rect2(0, 0, screen_size.x / 2.0, screen_size.y), Color("bce6df"))
 		draw_rect(Rect2(screen_size.x / 2.0, 0, screen_size.x / 2.0, screen_size.y), Color("ddd1ee"))
-	draw_set_transform(origin, 0.0, Vector2(factor, factor))
-	_draw_background()
+	draw_set_transform_matrix(_design_transform())
+	if not portrait_layout:
+		_draw_background()
 	match mode:
 		SELECT:
-			_draw_select()
+			if portrait_layout:
+				_draw_portrait_select()
+			else:
+				_draw_select()
 		PLAY:
 			_draw_play()
 		WORD_DONE:
@@ -669,20 +704,13 @@ func _draw_background() -> void:
 
 func _draw_select() -> void:
 	_text("v" + str(ProjectSettings.get_setting("application/config/version", "")), Vector2(20, 704), 16, INK, false)
-	_panel(Rect2(1040, 14, 216, 52), Color("fffdf3"), Color.TRANSPARENT, 18)
-	_text("Responsáveis", Vector2(1148, 48), 22, TEAL, true, true)
+	_draw_responsible_button()
 	draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.91, 0.98, 0.95, 0.2))
 	_text("Aventura das Letras", Vector2(640, 98), 62, INK, true, true)
-	for activity: int in [LEARN, PLAY]:
-		var target := _activity_rect(activity)
-		var active := activity == selected_activity
-		_panel(target, Color("d7eee3") if active else Color("fffdf3"), TEAL, 17, 3 if active else 1)
-		var caption := "Aprender" if activity == LEARN else "Corrida"
-		_text(caption, target.get_center() + Vector2(0, 8), 28, INK, true, true)
-	var colors_by_role := {"princess": Color("f5e8fb"), "bear": Color("e2f7ec"), "knight": Color("e4f1ff")}
+	_draw_activity_buttons()
 	for index in 3:
 		var tile := _character_rect(index)
-		_panel(tile, colors_by_role[character_roles[index]], Color.WHITE, 30, 4)
+		_panel(tile, CHARACTER_COLORS[character_roles[index]], Color.WHITE, 30, 4)
 		_star(tile.position + Vector2(37, 38), 11, GOLD)
 		_star(tile.position + Vector2(277, 65), 7, Color(1, 1, 1, 0.9))
 		var bob := sin(elapsed * 2.4 + index * 0.8) * 5.0
@@ -692,11 +720,47 @@ func _draw_select() -> void:
 	_text("Escolha quem vai brincar com você", Vector2(640, 675), 22, INK, true, true)
 
 
+func _draw_portrait_select() -> void:
+	_draw_responsible_button()
+	_panel(Rect2(16, 81, 448, 178), Color("fffdf3"), Color.WHITE, 26, 2)
+	_text("Aventura das Letras", Vector2(240, 129), 39, INK, true, true)
+	_draw_activity_buttons()
+	_text("Escolha um personagem", Vector2(240, 242), 24, INK, true, true)
+	for index in 3:
+		var tile := _character_rect(index)
+		_panel(tile, CHARACTER_COLORS[character_roles[index]], Color.WHITE, 26, 3)
+		_character(index, Vector2(103, tile.end.y - 12), 121.0)
+		_text(character_names[index], Vector2(284, tile.get_center().y + 10), 30, INK, true, true)
+
+
+func _draw_activity_buttons() -> void:
+	for activity: int in [LEARN, PLAY]:
+		var target := _activity_rect(activity)
+		var active := activity == selected_activity
+		_panel(target, Color("d7eee3") if active else Color("fffdf3"), TEAL, 17, 3 if active else 1)
+		var caption := "Aprender" if activity == LEARN else "Corrida"
+		_text(caption, target.get_center() + Vector2(0, 8), 28, INK, true, true)
+
+
+func _draw_responsible_button() -> void:
+	var target := _responsible_rect()
+	_panel(target, Color("fffdf3"), Color.TRANSPARENT, 18)
+	_text("Responsáveis", target.get_center() + Vector2(0, 8), 22, TEAL, true, true)
+
+
+func _responsible_rect() -> Rect2:
+	return Rect2(292, 16, 172, 52) if portrait_layout else Rect2(1040, 14, 216, 52)
+
+
 func _activity_rect(activity: int) -> Rect2:
+	if portrait_layout:
+		return Rect2(30 if activity == LEARN else 248, 148, 202, 62)
 	return Rect2(355 if activity == LEARN else 651, 123, 274, 56)
 
 
 func _character_rect(index: int) -> Rect2:
+	if portrait_layout:
+		return Rect2(25, 277 + 172 * index, 430, 154)
 	return Rect2(145 + index * 337, 199, 316, 411)
 
 

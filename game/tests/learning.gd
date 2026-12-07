@@ -16,10 +16,17 @@ func _run() -> void:
 	game.content.profile_path = "user://tests/learning-%d.json" % OS.get_process_id()
 	assert(game.content.set_pin("173824"))
 	assert(game.selected_activity == game.PLAY, "A Corrida continua selecionada ao abrir o jogo.")
-	game._handle_press(_screen_position(game._activity_rect(game.LEARN).get_center()))
-	game._handle_press(_screen_position(game._character_rect(1).get_center()))
+	var landscape_window := root.size
+	var landscape_content := root.content_scale_size
+	var landscape_aspect := root.content_scale_aspect
+	await _resize_window(Vector2i(390, 844))
+	assert(game.portrait_layout and root.content_scale_size == game.PORTRAIT_SIZE)
+	game._handle_press(game._design_transform() * game._activity_rect(game.LEARN).get_center())
+	game._handle_press(game._design_transform() * game._character_rect(1).get_center())
 	await process_frame
 	assert(game.mode == game.LEARN and learning.visible)
+	assert(learning.portrait and learning.header.vertical and learning.exercise.vertical)
+	assert(learning.replay.get_global_rect().size.x > 380.0)
 	assert(learning.guide.texture == game.sprites[1])
 	assert(learning.word == "SOL" and learning.filled == 2)
 	assert(learning.model.visible and learning.slot_labels[2].text.is_empty())
@@ -48,8 +55,13 @@ func _run() -> void:
 	assert(game.parents.is_open and not learning.visible and not game.sound.prompt.playing)
 	game.parents._cancel_pin()
 	assert(learning.visible and learning.word == "BOLA" and learning.filled == 0)
-	_complete_word(learning, "BOLA")
+	_touch(_letter_button(learning.letters, "B"))
+	await _resize_window(landscape_window)
+	assert(not learning.portrait and root.content_scale_size == landscape_content)
+	assert(learning.word == "BOLA" and learning.filled == 1 and prompts.size() == 3)
+	_complete_word(learning, "OLA")
 	await process_frame
+	await _resize_window(Vector2i(390, 844))
 	_touch(learning.next)
 	await process_frame
 
@@ -61,6 +73,12 @@ func _run() -> void:
 	await process_frame
 
 	assert(learning.word == "GATO" and learning.filled == 0 and not learning.model.visible)
+	var first_letter := _letter_button(learning.letters, "A")
+	var last_letter := _letter_button(learning.letters, "T")
+	assert(first_letter.size.x >= 74.0 and first_letter.size.y >= 86.0)
+	assert(learning.card_panel.get_global_rect().encloses(last_letter.get_global_rect()))
+	var parent_position: Vector2 = game._design_transform() * game._parent_target().position
+	assert(learning.card_panel.get_global_rect().end.y < parent_position.y)
 	for label: Label in learning.slot_labels:
 		assert(label.text.is_empty())
 	_complete_word(learning, "GATO")
@@ -76,12 +94,14 @@ func _run() -> void:
 	await process_frame
 	assert(learning.word == "BOLA" and not learning.finished)
 	game._return_from_learning()
-	game._handle_press(_screen_position(game._activity_rect(game.PLAY).get_center()))
-	game._handle_press(_screen_position(game._character_rect(1).get_center()))
+	game._handle_press(game._design_transform() * game._activity_rect(game.PLAY).get_center())
+	game._handle_press(game._design_transform() * game._character_rect(1).get_center())
 	assert(game.mode == game.PLAY and not learning.visible and game.words.size() == 6)
+	assert(not game.portrait_layout and root.content_scale_size == landscape_content)
+	assert(root.content_scale_aspect == landscape_aspect, "A Corrida deve usar o enquadramento original.")
 	DirAccess.remove_absolute(game.content.profile_path)
 	game.free()
-	print("LEARNING_OK: demonstração, toque, áudio, pistas decrescentes, ausência de cronômetro, pausa e retorno à corrida")
+	print("LEARNING_OK: toque em retrato, rotação sem perder progresso, áudio, pistas decrescentes, pausa e Corrida")
 	quit()
 
 
@@ -98,11 +118,10 @@ func _letter_button(row: HBoxContainer, letter: String) -> Button:
 	return null
 
 
-func _screen_position(design: Vector2) -> Vector2:
-	var size := root.get_visible_rect().size
-	var reference := Vector2(1280, 720)
-	var factor := minf(size.x / reference.x, size.y / reference.y)
-	return (size - reference * factor) / 2.0 + design * factor
+func _resize_window(size: Vector2i) -> void:
+	root.size = size
+	await process_frame
+	await process_frame
 
 
 func _touch(button: Button) -> void:

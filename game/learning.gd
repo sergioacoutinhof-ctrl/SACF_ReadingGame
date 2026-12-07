@@ -57,7 +57,12 @@ const LESSON := [
 @onready var feedback: Label = %Feedback
 @onready var next: Button = %Next
 @onready var again: Button = %Again
+@onready var card_panel: PanelContainer = %Card
+@onready var header: BoxContainer = %Header
+@onready var exercise: BoxContainer = %Exercise
+@onready var footer: BoxContainer = %Footer
 
+var portrait := false
 var step_index := 0
 var word := ""
 var filled := 0
@@ -84,7 +89,7 @@ func _ready() -> void:
 	theme = palette
 	var card := _box(Color("fffdf3"), Color.WHITE, 30, 3)
 	card.set_content_margin_all(30)
-	%Card.add_theme_stylebox_override("panel", card)
+	card_panel.add_theme_stylebox_override("panel", card)
 	%Illustration.add_theme_stylebox_override("panel", _box(Color("e2f3e9"), Color("c5e2d4"), 24))
 	slot_style = _box(Color("f7f5ed"), Color("c5d2c8"), 14)
 	active_style = _box(Color("fff0b6"), Color("bb8a2a"), 14, 3)
@@ -92,6 +97,41 @@ func _ready() -> void:
 	replay.pressed.connect(_play_prompt)
 	next.pressed.connect(_advance)
 	again.pressed.connect(func(): _show_step(1))
+
+
+func set_portrait(enabled: bool) -> void:
+	if portrait == enabled:
+		return
+	portrait = enabled
+	header.vertical = portrait
+	exercise.vertical = portrait
+	footer.vertical = portrait
+	%Body.add_theme_constant_override("separation", 12 if portrait else 20)
+	header.add_theme_constant_override("separation", 8 if portrait else 20)
+	exercise.add_theme_constant_override("separation", 12 if portrait else 35)
+	footer.add_theme_constant_override("separation", 8 if portrait else 12)
+	%Activity.add_theme_constant_override("separation", 10 if portrait else 15)
+	%Activity.size_flags_vertical = SIZE_EXPAND_FILL if portrait else SIZE_FILL
+	%Illustration.custom_minimum_size = Vector2(0, 150) if portrait else Vector2(345, 0)
+	guide.custom_minimum_size = Vector2(82, 126) if portrait else Vector2(108, 188)
+	picture.custom_minimum_size = Vector2(126, 126) if portrait else Vector2(175, 175)
+	replay.custom_minimum_size = Vector2(0, 64) if portrait else Vector2(235, 62)
+	again.custom_minimum_size = Vector2(0, 64) if portrait else Vector2(230, 64)
+	next.custom_minimum_size = Vector2(0, 64) if portrait else Vector2(240, 64)
+	feedback.custom_minimum_size.y = 42 if portrait else 64
+	var alignment := HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
+	for label: Label in [progress, heading, hint, model, feedback]:
+		label.horizontal_alignment = alignment
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if portrait else TextServer.AUTOWRAP_OFF
+	heading.add_theme_font_size_override("font_size", 35 if portrait else 41)
+	slots.alignment = BoxContainer.ALIGNMENT_CENTER if portrait else BoxContainer.ALIGNMENT_BEGIN
+	letters.alignment = slots.alignment
+	letters.add_theme_constant_override("separation", 8 if portrait else 12)
+	var card_style := card_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	card_style.set_content_margin_all(18 if portrait else 30)
+	card_panel.position = Vector2(16, 22) if portrait else Vector2(95, 38)
+	_resize_tiles()
+	card_panel.set_deferred("size", Vector2(448, 722) if portrait else Vector2(1090, 580))
 
 
 func begin(character: Texture2D) -> void:
@@ -123,11 +163,9 @@ func _show_step(index: int) -> void:
 	slot_labels.clear()
 	for position_index in word.length():
 		var tile := PanelContainer.new()
-		tile.custom_minimum_size = Vector2(76, 76)
 		var label := Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 46)
 		tile.add_child(label)
 		slots.add_child(tile)
 		slot_labels.append(label)
@@ -135,12 +173,20 @@ func _show_step(index: int) -> void:
 	for letter in card["letters"]:
 		var choice := Button.new()
 		choice.text = letter
-		choice.custom_minimum_size = Vector2(83, 76)
-		choice.add_theme_font_size_override("font_size", 42)
 		choice.pressed.connect(_choose.bind(choice))
 		letters.add_child(choice)
+	_resize_tiles()
 	(letters.get_child(0) as Button).grab_focus()
 	_play_prompt()
+
+
+func _resize_tiles() -> void:
+	for label in slot_labels:
+		(label.get_parent() as PanelContainer).custom_minimum_size = Vector2(76, 80) if portrait else Vector2(76, 76)
+		label.add_theme_font_size_override("font_size", 54 if portrait else 46)
+	for choice: Button in letters.get_children():
+		choice.custom_minimum_size = Vector2(74, 86) if portrait else Vector2(83, 76)
+		choice.add_theme_font_size_override("font_size", 52 if portrait else 42)
 
 
 func _refresh_slots() -> void:
