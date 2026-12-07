@@ -25,6 +25,25 @@ No Windows, a voz é preparada como áudio local em segundo plano e reproduzida 
 
 Gravações de fonemas, progressão adaptativa, volumes separados, redução de efeitos e importação/exportação de perfis continuam nas próximas etapas. A versão 0.4.1 já permite editar palavras e fotos e exportar o APK de teste.
 
+## Jogar no navegador
+
+Abra [Aventura das Letras](https://sacf.io/games/) e selecione **Jogar**. No primeiro acesso, um responsável cria um PIN de seis números. Em celulares e tablets, gire o aparelho para jogar em paisagem.
+
+O PIN, as palavras e as fotos são guardados no navegador. A narração usa uma voz em português disponível no aparelho. O menu dos responsáveis pausa e encerra a partida dentro da página. A fixação da tela é um recurso do aplicativo Android.
+
+### Gerar a versão web
+
+Instale os templates de exportação correspondentes ao Godot indicado abaixo. A partir da raiz do repositório, crie a pasta `dist` e execute:
+
+```text
+godot --headless --path game --import
+godot --headless --path game --export-release Web ../dist/index.html
+```
+
+Sirva `dist/` por HTTP ou HTTPS com o tipo `application/wasm` para os arquivos `.wasm`. O preset Web usa apenas o conteúdo genérico e dispensa os cabeçalhos de isolamento exigidos pela exportação com múltiplas threads.
+
+O Compose em `deploy/` atende à rota `/games` no Traefik de `sacf.io`. Na VPS, publique os arquivos de `dist/` em `site/releases/<commit>/games/`, faça `site/current` apontar para `releases/<commit>` e execute `docker compose up -d` a partir da pasta de deploy. Para comprimir o WebAssembly, gere `index.wasm.gz` com `gzip -nk index.wasm` na pasta da versão.
+
 ## Abrir no computador
 
 1. Importe `game/project.godot` no [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/).

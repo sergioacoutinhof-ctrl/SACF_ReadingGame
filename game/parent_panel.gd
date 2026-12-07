@@ -29,6 +29,7 @@ var enabled_field: CheckButton
 var word_list: ItemList
 var image_preview: TextureRect
 var file_dialog: FileDialog
+var web_photo_callback: JavaScriptObject
 
 
 func setup(content_store: RefCounted, android_guard: Node) -> void:
@@ -306,7 +307,8 @@ func _show_home() -> void:
 	if not authorized:
 		return
 	_clear("Configurações da família")
-	_label("%d palavras cadastradas • fotos e alterações ficam neste aparelho." % store.entries.size())
+	var storage := "neste navegador" if OS.has_feature("web") else "neste aparelho"
+	_label("%d palavras cadastradas • fotos e alterações ficam %s." % [store.entries.size(), storage])
 	_button("Palavras e fotos da família", _show_words)
 	var holes := CheckButton.new()
 	holes.text = "Buracos e quedas no bônus"
@@ -332,6 +334,8 @@ func _show_home() -> void:
 			store.save_profile()
 		)
 		body.add_child(confirmed)
+	elif OS.has_feature("web"):
+		_label("O PIN protege as configurações e o menu de saída do jogo.")
 	else:
 		_label("No Android, o jogo pede a fixação de tela antes da partida. Configure também a senha ao desafixar nas opções do tablet.")
 	_button("Trocar o PIN do jogo", func():
@@ -513,15 +517,45 @@ func _choose_photo() -> void:
 	if editing < 0:
 		message.text = "Salve a palavra antes de escolher a foto."
 		return
+	if OS.has_feature("web"):
+		if web_photo_callback != null:
+			return
+		var picker := JavaScriptBridge.get_interface("aventuraPhotoPicker")
+		if picker == null:
+			message.text = "O seletor de fotos não está disponível."
+			return
+		web_photo_callback = JavaScriptBridge.create_callback(_web_photo_selected.bind(editing))
+		picker.open(web_photo_callback)
+		return
 	file_dialog.popup_centered_ratio(0.8)
+
+
+func _web_photo_selected(args: Array, index: int) -> void:
+	web_photo_callback = null
+	if not authorized or screen != "Palavras e fotos" or editing != index or args.is_empty():
+		return
+	if args[0] is String:
+		message.text = args[0]
+		return
+	if not args[0] is JavaScriptObject or not JavaScriptBridge.is_js_buffer(args[0]):
+		return
+	var bytes := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
+	var image := Image.new()
+	if image.load_png_from_buffer(bytes) != OK and image.load_jpg_from_buffer(bytes) != OK:
+		image.load_webp_from_buffer(bytes)
+	_photo_saved(store.save_photo(index, image))
 
 
 func _photo_selected(path: String) -> void:
 	if not authorized or editing < 0:
 		return
-	if store.import_photo(editing, path):
+	_photo_saved(store.import_photo(editing, path))
+
+
+func _photo_saved(saved: bool) -> void:
+	if saved:
 		_select_word(editing)
-		message.text = "Foto salva neste aparelho."
+		message.text = "Foto salva neste navegador." if OS.has_feature("web") else "Foto salva neste aparelho."
 		content_changed.emit()
 	else:
 		message.text = store.last_error

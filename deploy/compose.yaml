@@ -1,0 +1,23 @@
+services:
+  readinggame:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./site:/srv/sacf-readinggame:ro
+    networks:
+      - sacf-net
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: sacf-net
+      traefik.http.routers.sacf-readinggame.rule: 'Host(`sacf.io`) && (Path(`/games`) || PathPrefix(`/games/`))'
+      traefik.http.routers.sacf-readinggame.entrypoints: websecure
+      traefik.http.routers.sacf-readinggame.priority: '100'
+      traefik.http.routers.sacf-readinggame.tls: 'true'
+      traefik.http.routers.sacf-readinggame.tls.certresolver: letsencrypt
+      traefik.http.routers.sacf-readinggame.service: sacf-readinggame
+      traefik.http.services.sacf-readinggame.loadbalancer.server.port: '8080'
+
+networks:
+  sacf-net:
+    external: true

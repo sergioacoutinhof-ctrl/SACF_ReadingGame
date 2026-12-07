@@ -135,9 +135,12 @@ func advance_session(count: int) -> void:
 
 
 func import_photo(index: int, path: String) -> bool:
+	return save_photo(index, Image.load_from_file(path))
+
+
+func save_photo(index: int, image: Image) -> bool:
 	if index < 0 or index >= entries.size():
 		return false
-	var image := Image.load_from_file(path)
 	if image == null or image.is_empty():
 		last_error = "Não consegui abrir a foto. Escolha uma imagem JPG, PNG ou WebP."
 		return false

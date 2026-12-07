@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#d9efdf">
+  <title>$GODOT_PROJECT_NAME</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #254956; background: #d9efdf; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    #canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #canvas.loading { visibility: hidden; }
+    .welcome {
+      box-sizing: border-box;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 1.25rem;
+      background: radial-gradient(ellipse at top, #fff3c4, #d9efdf 65%);
+    }
+    .card {
+      width: min(100%, 34rem);
+      box-sizing: border-box;
+      padding: clamp(1.5rem, 6vw, 3rem);
+      text-align: center;
+      background: #fffdf3;
+      border: 2px solid #86bca9;
+      border-radius: 1.75rem;
+      box-shadow: 0 0.5rem 0 #9fcdb8;
+    }
+    .card img { width: 5rem; height: 5rem; }
+    h1 { margin: 0.6rem 0; font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.05; }
+    p { margin: 0.75rem 0 1.5rem; line-height: 1.55; }
+    button {
+      border: 0;
+      border-radius: 1rem;
+      padding: 0.85rem 2.5rem;
+      color: #fff;
+      background: #117175;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #0d5c60; }
+    button:focus-visible { outline: 3px solid #8662b6; outline-offset: 4px; }
+    #status { margin: 1rem 0 0; }
+    #status:empty { display: none; }
+  </style>
+  $GODOT_HEAD_INCLUDE
+</head>
+<body>
+  <canvas id="canvas" aria-label="Aventura das Letras" tabindex="0" hidden></canvas>
+  <main class="welcome" id="welcome">
+    <div class="card">
+      <img src="index.icon.png" width="80" height="80" alt="">
+      <h1>Aventura das Letras</h1>
+      <p>Escolha um personagem e corra para juntar as letras das palavras.</p>
+      <button id="play" type="button">Jogar</button>
+      <p id="status" role="status"></p>
+      <noscript>Ative o JavaScript para jogar.</noscript>
+    </div>
+  </main>
+  <input id="photo" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+  <script src="$GODOT_URL"></script>
+  <script>
+    const config = $GODOT_CONFIG;
+    const canvas = document.getElementById('canvas');
+    const welcome = document.getElementById('welcome');
+    const play = document.getElementById('play');
+    const status = document.getElementById('status');
+    const photo = document.getElementById('photo');
+
+    window.aventuraPhotoPicker = {
+      open(done) {
+        photo.value = '';
+        photo.oncancel = () => done();
+        photo.onchange = async () => {
+          const file = photo.files[0];
+          photo.value = '';
+          if (!file) {
+            done();
+            return;
+          }
+          if (file.size > 15 * 1024 * 1024) {
+            done('Escolha uma foto de até 15 MB.');
+            return;
+          }
+          let bytes;
+          try {
+            bytes = await file.arrayBuffer();
+          } catch {
+            done('Não consegui ler a foto. Tente novamente.');
+            return;
+          }
+          done(bytes);
+        };
+        photo.click();
+      },
+    };
+
+    function showWelcome(message = '') {
+      canvas.hidden = true;
+      welcome.hidden = false;
+      play.hidden = false;
+      status.textContent = message;
+      play.focus();
+    }
+
+    play.addEventListener('click', async () => {
+      if (typeof Engine === 'undefined') {
+        status.textContent = 'Não consegui carregar o jogo. Atualize a página para tentar de novo.';
+        return;
+      }
+      if (!Engine.isWebGLAvailable(2)) {
+        status.textContent = 'Este navegador precisa de WebGL 2 para rodar o jogo.';
+        return;
+      }
+      play.hidden = true;
+      canvas.classList.add('loading');
+      canvas.hidden = false;
+      status.textContent = 'Carregando o jogo…';
+      try {
+        const engine = new Engine(config);
+        await engine.startGame({
+          canvas,
+          onExit: (code) => showWelcome(code ? 'O jogo foi interrompido. Você pode jogar de novo.' : ''),
+        });
+        welcome.hidden = true;
+        canvas.classList.remove('loading');
+        canvas.focus();
+      } catch (error) {
+        console.error(error);
+        showWelcome('Não consegui abrir o jogo. Tente novamente.');
+      }
+    });
+  </script>
+</body>
+</html>
