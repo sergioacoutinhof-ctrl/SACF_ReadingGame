@@ -46,7 +46,19 @@
       cursor: pointer;
     }
     button:hover { background: #0d5c60; }
-    button:focus-visible { outline: 3px solid #8662b6; outline-offset: 4px; }
+    .back-link {
+      display: table;
+      margin: 0.75rem auto 0;
+      padding: 0.65rem 1rem;
+      border: 1px solid #86bca9;
+      border-radius: 0.75rem;
+      color: #254956;
+      font-weight: 650;
+      line-height: 1.4;
+      text-decoration: none;
+    }
+    .back-link:hover { background: #e4f1e8; }
+    button:focus-visible, .back-link:focus-visible { outline: 3px solid #8662b6; outline-offset: 4px; }
     #status { margin: 1rem 0 0; }
     #status:empty { display: none; }
   </style>
@@ -61,6 +73,7 @@
       <p>Escolha um personagem e corra para juntar as letras das palavras.</p>
       <button id="play" type="button">Jogar</button>
       <p id="status" role="status"></p>
+      <a class="back-link" href="/games">Voltar ao catálogo</a>
       <noscript>Ative o JavaScript para jogar.</noscript>
     </div>
   </main>
